@@ -1,6 +1,5 @@
-import { useRef, useMemo } from 'react';
-import { Canvas, useFrame, ThreeElements } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
+import { useRef, useMemo, useState } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Category, CATEGORIES } from '@/types/expense';
 
@@ -42,12 +41,10 @@ function PieSlice({
     const segments = 32;
     const angleRange = endAngle - startAngle;
 
-    // Start from outer arc
     const startX = Math.cos(startAngle) * outerRadius;
     const startY = Math.sin(startAngle) * outerRadius;
     shape.moveTo(startX, startY);
 
-    // Outer arc
     for (let i = 1; i <= segments; i++) {
       const angle = startAngle + (i / segments) * angleRange;
       const x = Math.cos(angle) * outerRadius;
@@ -55,7 +52,6 @@ function PieSlice({
       shape.lineTo(x, y);
     }
 
-    // Inner arc (reverse)
     for (let i = segments; i >= 0; i--) {
       const angle = startAngle + (i / segments) * angleRange;
       const x = Math.cos(angle) * innerRadius;
@@ -79,11 +75,11 @@ function PieSlice({
 
   useFrame(() => {
     if (meshRef.current) {
-      const targetY = isHovered ? 0.2 : 0;
+      const targetY = isHovered ? 0.25 : 0;
       meshRef.current.position.y = THREE.MathUtils.lerp(
         meshRef.current.position.y,
         targetY,
-        0.1
+        0.15
       );
     }
   });
@@ -102,13 +98,17 @@ function PieSlice({
         e.stopPropagation();
         onHover(false);
       }}
+      onClick={(e) => {
+        e.stopPropagation();
+        onHover(true);
+      }}
     >
       <meshStandardMaterial
         color={color}
         metalness={0.4}
         roughness={0.3}
         emissive={color}
-        emissiveIntensity={isHovered ? 0.4 : 0.15}
+        emissiveIntensity={isHovered ? 0.5 : 0.15}
       />
     </mesh>
   );
@@ -118,6 +118,7 @@ interface ChartData {
   category: Category;
   value: number;
   label: string;
+  icon: string;
 }
 
 interface SceneProps {
@@ -132,14 +133,14 @@ function Scene({ data, total, hoveredCategory, onHoverCategory }: SceneProps) {
 
   useFrame(() => {
     if (groupRef.current) {
-      groupRef.current.rotation.y += 0.004;
+      groupRef.current.rotation.y += 0.005;
     }
   });
 
   const slices = useMemo(() => {
     if (total === 0) return [];
     
-    let currentAngle = -Math.PI / 2; // Start from top
+    let currentAngle = -Math.PI / 2;
     return data.map((item) => {
       const angle = (item.value / total) * Math.PI * 2;
       const slice = {
@@ -194,8 +195,14 @@ export function DonutChart3D({
         category: cat.value,
         value: spentByCategory[cat.value] || 0,
         label: cat.label,
+        icon: cat.icon,
       }));
   }, [spentByCategory]);
+
+  const hoveredData = data.find((d) => d.category === hoveredCategory);
+  const hoveredPercentage = hoveredData && total > 0 
+    ? ((hoveredData.value / total) * 100).toFixed(1) 
+    : null;
 
   if (data.length === 0 || total === 0) {
     return (
@@ -221,20 +228,27 @@ export function DonutChart3D({
           hoveredCategory={hoveredCategory}
           onHoverCategory={onHoverCategory}
         />
-        <OrbitControls
-          enableZoom={false}
-          enablePan={false}
-          minPolarAngle={Math.PI / 4}
-          maxPolarAngle={Math.PI / 2.2}
-        />
       </Canvas>
-      {/* Center overlay */}
+      
+      {/* Center overlay - shows hovered category or total */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <div className="text-center bg-background/90 rounded-full w-16 h-16 flex flex-col items-center justify-center backdrop-blur-sm border border-border/30">
-          <p className="text-[9px] text-muted-foreground">Total</p>
-          <p className="font-display text-base font-bold text-foreground">
-            ${total.toFixed(0)}
-          </p>
+        <div className="text-center bg-background/90 rounded-full w-20 h-20 flex flex-col items-center justify-center backdrop-blur-sm border border-border/30 transition-all duration-200">
+          {hoveredData ? (
+            <>
+              <p className="text-lg">{hoveredData.icon}</p>
+              <p className="font-display text-sm font-bold text-foreground">
+                ${hoveredData.value.toFixed(0)}
+              </p>
+              <p className="text-[9px] text-muted-foreground">{hoveredPercentage}%</p>
+            </>
+          ) : (
+            <>
+              <p className="text-[9px] text-muted-foreground">Total</p>
+              <p className="font-display text-base font-bold text-foreground">
+                ${total.toFixed(0)}
+              </p>
+            </>
+          )}
         </div>
       </div>
     </div>
