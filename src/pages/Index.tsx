@@ -3,6 +3,7 @@ import { ExpenseForm } from '@/components/ExpenseForm';
 import { ExpenseList } from '@/components/ExpenseList';
 import { StatsCard } from '@/components/StatsCard';
 import { CategoryBreakdown } from '@/components/CategoryBreakdown';
+import { SpendingChart } from '@/components/SpendingChart';
 import { Wallet, TrendingDown, Calendar, Receipt } from 'lucide-react';
 
 const Index = () => {
@@ -79,7 +80,8 @@ const Index = () => {
 
         {/* Main Content Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-2 space-y-6">
+            <SpendingChart expenses={expenses} />
             <ExpenseList expenses={expenses} onDelete={deleteExpense} />
           </div>
           <div>
