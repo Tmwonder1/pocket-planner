@@ -1,11 +1,12 @@
 import { Expense, CATEGORIES } from '@/types/expense';
 import { Button } from '@/components/ui/button';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Pencil } from 'lucide-react';
 import { format } from 'date-fns';
 
 interface ExpenseCardProps {
   expense: Expense;
   onDelete: (id: string) => void;
+  onEdit: (expense: Expense) => void;
   index: number;
 }
 
@@ -19,13 +20,14 @@ const categoryColorMap: Record<string, string> = {
   other: 'bg-category-other/20 text-category-other border-category-other/30',
 };
 
-export function ExpenseCard({ expense, onDelete, index }: ExpenseCardProps) {
+export function ExpenseCard({ expense, onDelete, onEdit, index }: ExpenseCardProps) {
   const category = CATEGORIES.find((c) => c.value === expense.category);
 
   return (
     <div
-      className="glass rounded-xl p-4 flex items-center justify-between gap-4 group hover:bg-accent/50 transition-all duration-300 animate-slide-up"
+      className="glass rounded-xl p-4 flex items-center justify-between gap-4 group hover:bg-accent/50 transition-all duration-300 animate-slide-up cursor-pointer"
       style={{ animationDelay: `${index * 50}ms` }}
+      onClick={() => onEdit(expense)}
     >
       <div className="flex items-center gap-4 flex-1 min-w-0">
         <div
@@ -50,19 +52,35 @@ export function ExpenseCard({ expense, onDelete, index }: ExpenseCardProps) {
         </div>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3">
         <span className="font-display text-lg font-semibold text-destructive">
           -${expense.amount.toFixed(2)}
         </span>
 
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => onDelete(expense.id)}
-          className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-        >
-          <Trash2 className="w-4 h-4" />
-        </Button>
+        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit(expense);
+            }}
+            className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-primary/10"
+          >
+            <Pencil className="w-4 h-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(expense.id);
+            }}
+            className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+          >
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        </div>
       </div>
     </div>
   );

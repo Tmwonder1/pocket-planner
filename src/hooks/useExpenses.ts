@@ -69,6 +69,12 @@ export function useExpenses() {
     setExpenses((prev) => [newExpense, ...prev]);
   };
 
+  const updateExpense = (id: string, updates: Partial<Omit<Expense, 'id' | 'createdAt'>>) => {
+    setExpenses((prev) =>
+      prev.map((e) => (e.id === id ? { ...e, ...updates } : e))
+    );
+  };
+
   const deleteExpense = (id: string) => {
     setExpenses((prev) => prev.filter((e) => e.id !== id));
   };
@@ -114,6 +120,7 @@ export function useExpenses() {
     expenses,
     filteredExpenses,
     addExpense,
+    updateExpense,
     deleteExpense,
     getTotalSpent,
     getSpentByCategory,
