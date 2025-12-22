@@ -15,6 +15,7 @@ const Index = () => {
     expenses,
     filteredExpenses,
     addExpense,
+    updateExpense,
     deleteExpense,
     getTotalSpent,
     getSpentByCategory,
@@ -157,7 +158,7 @@ const Index = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
             <SpendingChart expenses={expenses} />
-            <ExpenseList expenses={filteredExpenses} onDelete={deleteExpense} />
+            <ExpenseList expenses={filteredExpenses} onDelete={deleteExpense} onUpdate={updateExpense} />
           </div>
           <div className="space-y-6">
             {budgets.length > 0 && (
