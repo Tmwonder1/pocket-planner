@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Category, CATEGORIES } from '@/types/expense';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
+import { DonutChart3D } from './DonutChart3D';
 
 interface CategoryBreakdownProps {
   spentByCategory: Record<Category, number>;
@@ -16,47 +17,12 @@ const categoryColors: Record<string, string> = {
   other: 'hsl(215, 20%, 50%)',
 };
 
-const categoryBarColors: Record<string, string> = {
-  food: 'bg-category-food',
-  transport: 'bg-category-transport',
-  entertainment: 'bg-category-entertainment',
-  shopping: 'bg-category-shopping',
-  bills: 'bg-category-bills',
-  health: 'bg-category-health',
-  other: 'bg-category-other',
-};
-
 export function CategoryBreakdown({ spentByCategory, total }: CategoryBreakdownProps) {
+  const [hoveredCategory, setHoveredCategory] = useState<Category | null>(null);
+
   const sortedCategories = CATEGORIES.filter((c) => spentByCategory[c.value] > 0).sort(
     (a, b) => (spentByCategory[b.value] || 0) - (spentByCategory[a.value] || 0)
   );
-
-  const chartData = sortedCategories.map((cat) => ({
-    name: cat.label,
-    value: spentByCategory[cat.value] || 0,
-    icon: cat.icon,
-    category: cat.value,
-  }));
-
-  const CustomTooltip = ({ active, payload }: any) => {
-    if (active && payload && payload.length) {
-      const data = payload[0].payload;
-      const percentage = total > 0 ? ((data.value / total) * 100).toFixed(1) : 0;
-      return (
-        <div className="glass rounded-lg p-3 shadow-elevated border border-border/50">
-          <p className="text-sm font-medium text-foreground flex items-center gap-2">
-            <span>{data.icon}</span>
-            {data.name}
-          </p>
-          <p className="text-lg font-display font-bold text-primary">
-            ${data.value.toFixed(2)}
-          </p>
-          <p className="text-xs text-muted-foreground">{percentage}% of total</p>
-        </div>
-      );
-    }
-    return null;
-  };
 
   if (sortedCategories.length === 0) {
     return (
@@ -73,57 +39,35 @@ export function CategoryBreakdown({ spentByCategory, total }: CategoryBreakdownP
 
   return (
     <div className="glass rounded-2xl p-6 shadow-card animate-fade-in">
-      <h3 className="font-display text-lg font-semibold mb-4 text-foreground">
+      <h3 className="font-display text-lg font-semibold mb-2 text-foreground">
         Spending by Category
       </h3>
+      <p className="text-xs text-muted-foreground mb-2">Drag to rotate</p>
 
-      {/* Donut Chart */}
-      <div className="h-[200px] w-full mb-6 relative">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={chartData}
-              cx="50%"
-              cy="50%"
-              innerRadius={55}
-              outerRadius={80}
-              paddingAngle={3}
-              dataKey="value"
-              stroke="none"
-            >
-              {chartData.map((entry) => (
-                <Cell
-                  key={entry.category}
-                  fill={categoryColors[entry.category]}
-                  className="transition-all duration-300 hover:opacity-80"
-                />
-              ))}
-            </Pie>
-            <Tooltip content={<CustomTooltip />} />
-          </PieChart>
-        </ResponsiveContainer>
-        {/* Center text */}
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className="text-center">
-            <p className="text-xs text-muted-foreground">Total</p>
-            <p className="font-display text-xl font-bold text-foreground">
-              ${total.toFixed(0)}
-            </p>
-          </div>
-        </div>
-      </div>
+      {/* 3D Donut Chart */}
+      <DonutChart3D
+        spentByCategory={spentByCategory}
+        total={total}
+        onHoverCategory={setHoveredCategory}
+        hoveredCategory={hoveredCategory}
+      />
 
       {/* Legend / Breakdown List */}
-      <div className="space-y-3">
+      <div className="space-y-3 mt-4">
         {sortedCategories.map((cat, index) => {
           const amount = spentByCategory[cat.value] || 0;
           const percentage = total > 0 ? (amount / total) * 100 : 0;
+          const isHovered = hoveredCategory === cat.value;
 
           return (
             <div
               key={cat.value}
-              className="flex items-center justify-between animate-slide-up"
+              className={`flex items-center justify-between animate-slide-up transition-all duration-200 rounded-lg px-2 py-1 -mx-2 ${
+                isHovered ? 'bg-accent/50' : ''
+              }`}
               style={{ animationDelay: `${index * 50}ms` }}
+              onMouseEnter={() => setHoveredCategory(cat.value)}
+              onMouseLeave={() => setHoveredCategory(null)}
             >
               <div className="flex items-center gap-2">
                 <div
