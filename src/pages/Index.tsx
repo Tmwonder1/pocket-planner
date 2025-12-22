@@ -1,11 +1,14 @@
 import { useExpenses } from '@/hooks/useExpenses';
+import { useBudgets } from '@/hooks/useBudgets';
 import { ExpenseForm } from '@/components/ExpenseForm';
 import { ExpenseList } from '@/components/ExpenseList';
 import { StatsCard } from '@/components/StatsCard';
 import { CategoryBreakdown } from '@/components/CategoryBreakdown';
 import { SpendingChart } from '@/components/SpendingChart';
 import { ExpenseFilters } from '@/components/ExpenseFilters';
-import { Wallet, TrendingDown, Calendar, Receipt, Filter } from 'lucide-react';
+import { BudgetManager } from '@/components/BudgetManager';
+import { BudgetProgress } from '@/components/BudgetProgress';
+import { Wallet, TrendingDown, Calendar, Receipt, Filter, Target } from 'lucide-react';
 
 const Index = () => {
   const {
@@ -25,12 +28,33 @@ const Index = () => {
     hasActiveFilters,
   } = useExpenses();
 
+  const { budgets, setBudget, removeBudget, getTotalBudget } = useBudgets();
+
   const totalSpent = getTotalSpent();
   const filteredTotal = getTotalSpent(true);
   const thisMonthTotal = getThisMonthTotal();
   const spentByCategory = getSpentByCategory(true);
+  const thisMonthByCategory = getThisMonthSpentByCategory();
   const expenseCount = getExpenseCount();
   const filteredCount = getExpenseCount(true);
+  const totalBudget = getTotalBudget();
+
+  // Get this month's spending by category for budget comparison
+  function getThisMonthSpentByCategory() {
+    const now = new Date();
+    return expenses
+      .filter((e) => {
+        const expenseDate = new Date(e.date);
+        return (
+          expenseDate.getMonth() === now.getMonth() &&
+          expenseDate.getFullYear() === now.getFullYear()
+        );
+      })
+      .reduce((acc, e) => {
+        acc[e.category] = (acc[e.category] || 0) + e.amount;
+        return acc;
+      }, {} as Record<string, number>);
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -40,17 +64,26 @@ const Index = () => {
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         {/* Header */}
         <header className="mb-8 sm:mb-12 animate-fade-in">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center glow">
-              <Wallet className="w-5 h-5 text-primary" />
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center glow">
+                  <Wallet className="w-5 h-5 text-primary" />
+                </div>
+                <h1 className="font-display text-3xl sm:text-4xl font-bold text-foreground">
+                  Expense Tracker
+                </h1>
+              </div>
+              <p className="text-muted-foreground">
+                Track your spending and stay on budget
+              </p>
             </div>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-foreground">
-              Expense Tracker
-            </h1>
+            <BudgetManager
+              budgets={budgets}
+              onSetBudget={setBudget}
+              onRemoveBudget={removeBudget}
+            />
           </div>
-          <p className="text-muted-foreground ml-13">
-            Track your spending and stay on budget
-          </p>
         </header>
 
         {/* Stats Grid */}
@@ -76,10 +109,30 @@ const Index = () => {
             index={2}
           />
           <StatsCard
-            title={hasActiveFilters ? "Filtered" : "Categories Used"}
-            value={hasActiveFilters ? `$${filteredTotal.toFixed(2)}` : Object.keys(getSpentByCategory()).length.toString()}
-            subtitle={hasActiveFilters ? `${filteredCount} expenses` : undefined}
-            icon={hasActiveFilters ? <Filter className="w-6 h-6" /> : <Wallet className="w-6 h-6" />}
+            title={totalBudget > 0 ? "Budget" : hasActiveFilters ? "Filtered" : "Categories"}
+            value={
+              totalBudget > 0
+                ? `$${totalBudget.toFixed(0)}`
+                : hasActiveFilters
+                ? `$${filteredTotal.toFixed(2)}`
+                : Object.keys(getSpentByCategory()).length.toString()
+            }
+            subtitle={
+              totalBudget > 0
+                ? `${budgets.length} categories`
+                : hasActiveFilters
+                ? `${filteredCount} expenses`
+                : undefined
+            }
+            icon={
+              totalBudget > 0 ? (
+                <Target className="w-6 h-6" />
+              ) : hasActiveFilters ? (
+                <Filter className="w-6 h-6" />
+              ) : (
+                <Wallet className="w-6 h-6" />
+              )
+            }
             index={3}
           />
         </div>
@@ -106,7 +159,13 @@ const Index = () => {
             <SpendingChart expenses={expenses} />
             <ExpenseList expenses={filteredExpenses} onDelete={deleteExpense} />
           </div>
-          <div>
+          <div className="space-y-6">
+            {budgets.length > 0 && (
+              <BudgetProgress
+                budgets={budgets}
+                spentByCategory={thisMonthByCategory}
+              />
+            )}
             <CategoryBreakdown
               spentByCategory={spentByCategory}
               total={filteredTotal}

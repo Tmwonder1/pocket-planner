@@ -16,6 +16,11 @@ export interface Expense {
   createdAt: string;
 }
 
+export interface Budget {
+  category: Category;
+  limit: number;
+}
+
 export const CATEGORIES: { value: Category; label: string; icon: string }[] = [
   { value: 'food', label: 'Food & Dining', icon: '🍔' },
   { value: 'transport', label: 'Transport', icon: '🚗' },
