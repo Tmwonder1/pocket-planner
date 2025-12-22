@@ -1,6 +1,9 @@
 import { Expense } from '@/types/expense';
 import { ExpenseCard } from './ExpenseCard';
-import { Receipt } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Receipt, Download } from 'lucide-react';
+import { exportToCSV } from '@/lib/exportCSV';
+import { useToast } from '@/hooks/use-toast';
 
 interface ExpenseListProps {
   expenses: Expense[];
@@ -8,6 +11,25 @@ interface ExpenseListProps {
 }
 
 export function ExpenseList({ expenses, onDelete }: ExpenseListProps) {
+  const { toast } = useToast();
+
+  const handleExport = () => {
+    if (expenses.length === 0) {
+      toast({
+        title: 'No expenses to export',
+        description: 'Add some expenses first before exporting.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    exportToCSV(expenses, 'expenses');
+    toast({
+      title: 'Export successful',
+      description: `Exported ${expenses.length} expenses to CSV.`,
+    });
+  };
+
   if (expenses.length === 0) {
     return (
       <div className="glass rounded-2xl p-12 text-center animate-fade-in shadow-card">
@@ -26,9 +48,20 @@ export function ExpenseList({ expenses, onDelete }: ExpenseListProps) {
 
   return (
     <div className="glass rounded-2xl p-6 shadow-card animate-fade-in">
-      <h3 className="font-display text-lg font-semibold mb-4 text-foreground">
-        Recent Expenses
-      </h3>
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="font-display text-lg font-semibold text-foreground">
+          Recent Expenses
+        </h3>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleExport}
+          className="h-8 text-xs bg-secondary/50 border-border/50 hover:bg-primary/20 hover:border-primary/50"
+        >
+          <Download className="w-3.5 h-3.5 mr-1.5" />
+          Export CSV
+        </Button>
+      </div>
       <div className="space-y-3 max-h-[500px] overflow-y-auto pr-2">
         {expenses.map((expense, index) => (
           <ExpenseCard
