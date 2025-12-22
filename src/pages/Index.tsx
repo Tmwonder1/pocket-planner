@@ -1,5 +1,8 @@
+import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useExpenses } from '@/hooks/useExpenses';
 import { useBudgets } from '@/hooks/useBudgets';
+import { useAuth } from '@/hooks/useAuth';
 import { ExpenseForm } from '@/components/ExpenseForm';
 import { ExpenseList } from '@/components/ExpenseList';
 import { StatsCard } from '@/components/StatsCard';
@@ -8,12 +11,17 @@ import { SpendingChart } from '@/components/SpendingChart';
 import { ExpenseFilters } from '@/components/ExpenseFilters';
 import { BudgetManager } from '@/components/BudgetManager';
 import { BudgetProgress } from '@/components/BudgetProgress';
-import { Wallet, TrendingDown, Calendar, Receipt, Filter, Target } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Wallet, TrendingDown, Calendar, Receipt, Filter, Target, LogOut, Loader2 } from 'lucide-react';
 
 const Index = () => {
+  const { user, loading: authLoading, signOut } = useAuth();
+  const navigate = useNavigate();
+
   const {
     expenses,
     filteredExpenses,
+    loading: expensesLoading,
     addExpense,
     updateExpense,
     deleteExpense,
@@ -30,6 +38,25 @@ const Index = () => {
   } = useExpenses();
 
   const { budgets, setBudget, removeBudget, getTotalBudget } = useBudgets();
+
+  // Redirect to auth if not logged in
+  useEffect(() => {
+    if (!authLoading && !user) {
+      navigate('/auth');
+    }
+  }, [user, authLoading, navigate]);
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
 
   const totalSpent = getTotalSpent();
   const filteredTotal = getTotalSpent(true);
@@ -57,6 +84,11 @@ const Index = () => {
       }, {} as Record<string, number>);
   }
 
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/auth');
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {/* Background glow effect */}
@@ -76,14 +108,25 @@ const Index = () => {
                 </h1>
               </div>
               <p className="text-muted-foreground">
-                Track your spending and stay on budget
+                Welcome, {user.email}
               </p>
             </div>
-            <BudgetManager
-              budgets={budgets}
-              onSetBudget={setBudget}
-              onRemoveBudget={removeBudget}
-            />
+            <div className="flex items-center gap-3">
+              <BudgetManager
+                budgets={budgets}
+                onSetBudget={setBudget}
+                onRemoveBudget={removeBudget}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleSignOut}
+                className="bg-secondary/50 border-border/50 hover:bg-destructive/20 hover:border-destructive/50 hover:text-destructive"
+              >
+                <LogOut className="w-4 h-4 mr-2" />
+                Sign Out
+              </Button>
+            </div>
           </div>
         </header>
 
