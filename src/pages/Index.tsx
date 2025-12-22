@@ -4,23 +4,33 @@ import { ExpenseList } from '@/components/ExpenseList';
 import { StatsCard } from '@/components/StatsCard';
 import { CategoryBreakdown } from '@/components/CategoryBreakdown';
 import { SpendingChart } from '@/components/SpendingChart';
-import { Wallet, TrendingDown, Calendar, Receipt } from 'lucide-react';
+import { ExpenseFilters } from '@/components/ExpenseFilters';
+import { Wallet, TrendingDown, Calendar, Receipt, Filter } from 'lucide-react';
 
 const Index = () => {
   const {
     expenses,
+    filteredExpenses,
     addExpense,
     deleteExpense,
     getTotalSpent,
     getSpentByCategory,
     getThisMonthTotal,
     getExpenseCount,
+    dateRange,
+    setDateRange,
+    selectedCategories,
+    setSelectedCategories,
+    clearFilters,
+    hasActiveFilters,
   } = useExpenses();
 
   const totalSpent = getTotalSpent();
+  const filteredTotal = getTotalSpent(true);
   const thisMonthTotal = getThisMonthTotal();
-  const spentByCategory = getSpentByCategory();
+  const spentByCategory = getSpentByCategory(true);
   const expenseCount = getExpenseCount();
+  const filteredCount = getExpenseCount(true);
 
   return (
     <div className="min-h-screen bg-background">
@@ -66,9 +76,10 @@ const Index = () => {
             index={2}
           />
           <StatsCard
-            title="Categories Used"
-            value={Object.keys(spentByCategory).length.toString()}
-            icon={<Wallet className="w-6 h-6" />}
+            title={hasActiveFilters ? "Filtered" : "Categories Used"}
+            value={hasActiveFilters ? `$${filteredTotal.toFixed(2)}` : Object.keys(getSpentByCategory()).length.toString()}
+            subtitle={hasActiveFilters ? `${filteredCount} expenses` : undefined}
+            icon={hasActiveFilters ? <Filter className="w-6 h-6" /> : <Wallet className="w-6 h-6" />}
             index={3}
           />
         </div>
@@ -78,16 +89,27 @@ const Index = () => {
           <ExpenseForm onSubmit={addExpense} />
         </div>
 
+        {/* Filters */}
+        <div className="mb-6">
+          <ExpenseFilters
+            dateRange={dateRange}
+            selectedCategories={selectedCategories}
+            onDateRangeChange={setDateRange}
+            onCategoriesChange={setSelectedCategories}
+            onClear={clearFilters}
+          />
+        </div>
+
         {/* Main Content Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
             <SpendingChart expenses={expenses} />
-            <ExpenseList expenses={expenses} onDelete={deleteExpense} />
+            <ExpenseList expenses={filteredExpenses} onDelete={deleteExpense} />
           </div>
           <div>
             <CategoryBreakdown
               spentByCategory={spentByCategory}
-              total={totalSpent}
+              total={filteredTotal}
             />
           </div>
         </div>
