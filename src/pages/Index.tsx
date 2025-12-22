@@ -1,11 +1,94 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useExpenses } from '@/hooks/useExpenses';
+import { ExpenseForm } from '@/components/ExpenseForm';
+import { ExpenseList } from '@/components/ExpenseList';
+import { StatsCard } from '@/components/StatsCard';
+import { CategoryBreakdown } from '@/components/CategoryBreakdown';
+import { Wallet, TrendingDown, Calendar, Receipt } from 'lucide-react';
 
 const Index = () => {
+  const {
+    expenses,
+    addExpense,
+    deleteExpense,
+    getTotalSpent,
+    getSpentByCategory,
+    getThisMonthTotal,
+    getExpenseCount,
+  } = useExpenses();
+
+  const totalSpent = getTotalSpent();
+  const thisMonthTotal = getThisMonthTotal();
+  const spentByCategory = getSpentByCategory();
+  const expenseCount = getExpenseCount();
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
+    <div className="min-h-screen bg-background">
+      {/* Background glow effect */}
+      <div className="fixed inset-0 bg-[radial-gradient(ellipse_at_top,_hsl(174_72%_50%_/_0.08)_0%,_transparent_50%)] pointer-events-none" />
+      
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        {/* Header */}
+        <header className="mb-8 sm:mb-12 animate-fade-in">
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center glow">
+              <Wallet className="w-5 h-5 text-primary" />
+            </div>
+            <h1 className="font-display text-3xl sm:text-4xl font-bold text-foreground">
+              Expense Tracker
+            </h1>
+          </div>
+          <p className="text-muted-foreground ml-13">
+            Track your spending and stay on budget
+          </p>
+        </header>
+
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <StatsCard
+            title="Total Spent"
+            value={`$${totalSpent.toFixed(2)}`}
+            icon={<TrendingDown className="w-6 h-6" />}
+            variant="destructive"
+            index={0}
+          />
+          <StatsCard
+            title="This Month"
+            value={`$${thisMonthTotal.toFixed(2)}`}
+            icon={<Calendar className="w-6 h-6" />}
+            variant="primary"
+            index={1}
+          />
+          <StatsCard
+            title="Transactions"
+            value={expenseCount.toString()}
+            icon={<Receipt className="w-6 h-6" />}
+            index={2}
+          />
+          <StatsCard
+            title="Categories Used"
+            value={Object.keys(spentByCategory).length.toString()}
+            icon={<Wallet className="w-6 h-6" />}
+            index={3}
+          />
+        </div>
+
+        {/* Add Expense Form */}
+        <div className="mb-8">
+          <ExpenseForm onSubmit={addExpense} />
+        </div>
+
+        {/* Main Content Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2">
+            <ExpenseList expenses={expenses} onDelete={deleteExpense} />
+          </div>
+          <div>
+            <CategoryBreakdown
+              spentByCategory={spentByCategory}
+              total={totalSpent}
+            />
+          </div>
+        </div>
       </div>
     </div>
   );
